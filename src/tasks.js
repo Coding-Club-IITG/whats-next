@@ -1,5 +1,29 @@
+/** The priorities a task is allowed to have. */
+export const PRIORITIES = ['high', 'medium', 'low'];
+
+/** Used when the user does not choose a priority. */
+export const DEFAULT_PRIORITY = 'medium';
+
+/** Check a priority typed by the user and return it in lowercase. */
+export function parsePriority(value) {
+  const priority = String(value).trim().toLowerCase();
+
+  if (!PRIORITIES.includes(priority)) {
+    throw new Error(
+      `Invalid priority "${value}". Please use one of: ${PRIORITIES.join(', ')}.`,
+    );
+  }
+
+  return priority;
+}
+
+/** Return a task's priority. Old tasks saved without one count as medium. */
+export function getPriority(task) {
+  return task.priority ?? DEFAULT_PRIORITY;
+}
+
 /** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+export function addTask(tasks, title, priority = DEFAULT_PRIORITY) {
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
   }
@@ -9,6 +33,7 @@ export function addTask(tasks, title) {
     id: highestId + 1,
     title: title.trim(),
     completed: false,
+    priority: parsePriority(priority),
   };
 
   tasks.push(task);
@@ -16,14 +41,21 @@ export function addTask(tasks, title) {
 }
 
 /** Return the tasks and counts used by the list command. */
-export function listTasks(tasks) {
-  const completed = tasks.filter((task) => task.completed).length;
+export function listTasks(tasks, priority) {
+  let visibleTasks = tasks;
+
+  if (priority !== undefined) {
+    const wanted = parsePriority(priority);
+    visibleTasks = tasks.filter((task) => getPriority(task) === wanted);
+  }
+
+  const completed = visibleTasks.filter((task) => task.completed).length;
 
   return {
-    tasks,
-    total: tasks.length,
+    tasks: visibleTasks,
+    total: visibleTasks.length,
     completed,
-    pending: tasks.length - completed,
+    pending: visibleTasks.length - completed,
   };
 }
 
