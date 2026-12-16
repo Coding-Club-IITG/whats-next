@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadTasks, saveTasks } from './storage.js';
-import { addTask, completeTask, deleteTask, listTasks } from './tasks.js';
+import { addTask, completeTask, deleteTask, getPriority, listTasks } from './tasks.js';
 
 // This json file contains all the tasks.
 const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.url));
@@ -11,14 +11,16 @@ const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.ur
 function showHelp() {
   console.log(chalk.bold.cyan("WHAT'S NEXT? — A SIMPLE TASK PLANNER"));
   console.log('\nCommands:');
-  console.log('  add <title>    Add a new task');
-  console.log('  list           Show all tasks and their status');
+  console.log('  add <title> [--priority high|medium|low]   Add a new task (default: medium)');
+  console.log('  list [--priority high|medium|low]          Show tasks and their status');
   console.log('  done <id>      Mark a task as completed');
   console.log('  delete <id>    Delete a task');
   console.log('  help           Show this help message');
   console.log('\nExamples:');
   console.log('  npm start -- add "Complete React resources"');
+  console.log('  npm start -- add "Finish DSA assignment" --priority high');
   console.log('  npm start -- list');
+  console.log('  npm start -- list --priority high');
   console.log('  npm start -- done 1');
 }
 
@@ -29,6 +31,28 @@ function parseTaskId(value) {
   }
 
   return Number(value);
+}
+
+// Split the arguments into normal words and the value given after --priority.
+// Example: ['Read', 'a', 'book', '--priority', 'low'] gives
+// { words: ['Read', 'a', 'book'], priority: 'low' }
+function parseArguments(argumentsList) {
+  const words = [];
+  let priority;
+
+  for (let i = 0; i < argumentsList.length; i++) {
+    if (argumentsList[i] === '--priority') {
+      priority = argumentsList[i + 1];
+      if (!priority || priority.startsWith('--')) {
+        throw new Error('Please provide a priority after --priority (high, medium, or low).');
+      }
+      i++; // skip the value we just read
+    } else {
+      words.push(argumentsList[i]);
+    }
+  }
+
+  return { words, priority };
 }
 
 // The main function responsible for running a command.
@@ -43,20 +67,27 @@ async function runCommand(command, argumentsList) {
   const tasks = await loadTasks(tasksFilePath);
 
   if (normalizedCommand === 'add') {
-    const title = argumentsList.join(' ');
-    const task = addTask(tasks, title);
+    const { words, priority } = parseArguments(argumentsList);
+    const task = addTask(tasks, words.join(' '), priority);
     await saveTasks(tasksFilePath, tasks);
 
     console.log(chalk.green('✓ Task added successfully!'));
     console.log(`\n  ID: ${task.id}`);
     console.log(`  Task: ${task.title}`);
+    console.log(`  Priority: ${task.priority}`);
     return;
   }
 
   if (normalizedCommand === 'list') {
-    const summary = listTasks(tasks);
+    const { priority } = parseArguments(argumentsList);
+    const summary = listTasks(tasks, priority);
 
     console.log(chalk.bold.cyan("WHAT'S NEXT? — YOUR TASKS"));
+
+    if (summary.total === 0 && priority) {
+      console.log(`\nNo tasks with ${priority.toLowerCase()} priority.`);
+      return;
+    }
 
     if (summary.total === 0) {
       console.log("\nYou don't have any tasks yet!");
@@ -66,10 +97,17 @@ async function runCommand(command, argumentsList) {
     }
 
     console.log('');
-    for (const task of summary.tasks) {
-      const status = task.completed ? '[x]' : '[ ]';
-      const taskText = `${status} ${task.id}. ${task.title}`;
-      console.log(`  ${task.completed ? chalk.dim(taskText) : taskText}`);
+    // Build each line first so the priority tags can line up in a column.
+    const lines = summary.tasks.map((task) => ({
+      task,
+      text: `${task.completed ? '[x]' : '[ ]'} ${task.id}. ${task.title}`,
+    }));
+    const width = Math.max(...lines.map((line) => line.text.length));
+
+    for (const { task, text } of lines) {
+      const tag = `[${getPriority(task).toUpperCase()}]`;
+      const line = `${text.padEnd(width)}  ${tag}`;
+      console.log(`  ${task.completed ? chalk.dim(line) : line}`);
     }
 
     console.log(chalk.gray('\n────────────────────────────────────'));
