@@ -7,15 +7,30 @@ import { loadTasks, saveTasks } from '../src/storage.js';
 import { addTask, completeTask, deleteTask, listTasks } from '../src/tasks.js';
 
 test('adds a task with the next ID and pending status', () => {
-  const tasks = [{ id: 4, title: 'Existing task', completed: false }];
+  const tasks = [{ id: 4, title: 'Existing task', completed: false, }];
   const task = addTask(tasks, '  Read about Node.js  ');
 
   assert.deepEqual(task, {
     id: 5,
     title: 'Read about Node.js',
     completed: false,
+    priority: 'medium',
   });
   assert.equal(tasks.length, 2);
+});
+
+test('adds a task with the specified priority', () => {
+  const tasks = [];
+  const task = addTask(tasks, 'Learn React', 'high');
+
+  assert.equal(task.priority, 'high');
+});
+
+test('rejects an invalid priority', () => {
+  assert.throws(
+    () => addTask([], 'Learn React', 'urgent'),
+    /priority must be high, medium, or low/i,
+  );
 });
 
 test('rejects an empty task title', () => {
