@@ -11,7 +11,7 @@ const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.ur
 function showHelp() {
   console.log(chalk.bold.cyan("WHAT'S NEXT? — A SIMPLE TASK PLANNER"));
   console.log('\nCommands:');
-  console.log('  add <title>    Add a new task');
+  console.log('  add <title> [--priority high|medium|low]    Add a new task');
   console.log('  list           Show all tasks and their status');
   console.log('  done <id>      Mark a task as completed');
   console.log('  delete <id>    Delete a task');
@@ -43,8 +43,26 @@ async function runCommand(command, argumentsList) {
   const tasks = await loadTasks(tasksFilePath);
 
   if (normalizedCommand === 'add') {
-    const title = argumentsList.join(' ');
-    const task = addTask(tasks, title);
+    const priorityIndex = argumentsList.indexOf('--priority');
+
+    let priority = 'medium';
+    let titleArguments = argumentsList;
+
+    if (priorityIndex !== -1) {
+      if (
+        priorityIndex !== argumentsList.length - 2 ||
+        argumentsList.indexOf('--priority', priorityIndex + 1) !== -1
+      ) {
+      throw new Error('Usage: add <title> [--priority high|medium|low]');
+      }
+
+      priority = argumentsList[priorityIndex + 1];
+      titleArguments = argumentsList.slice(0, priorityIndex);
+    }
+
+    const title = titleArguments.join(' ');
+    const task = addTask(tasks, title, priority);
+
     await saveTasks(tasksFilePath, tasks);
 
     console.log(chalk.green('✓ Task added successfully!'));
@@ -54,7 +72,29 @@ async function runCommand(command, argumentsList) {
   }
 
   if (normalizedCommand === 'list') {
-    const summary = listTasks(tasks);
+  const priorityIndex = argumentsList.indexOf('--priority');
+  let filteredTasks = tasks;
+
+   if (priorityIndex !== -1) {
+    if (
+      priorityIndex !== argumentsList.length - 2 ||
+      argumentsList.indexOf('--priority', priorityIndex + 1) !== -1
+    ) {
+      throw new Error('Usage: list [--priority high|medium|low]');
+    }
+
+    const priority = argumentsList[priorityIndex + 1];
+
+    if (!['high', 'medium', 'low'].includes(priority)) {
+      throw new Error('Priority must be high, medium, or low.');
+    }
+
+    filteredTasks = tasks.filter(
+      (task) => (task.priority || 'medium') === priority
+    );
+   }
+
+  const summary = listTasks(filteredTasks);
 
     console.log(chalk.bold.cyan("WHAT'S NEXT? — YOUR TASKS"));
 
@@ -68,7 +108,8 @@ async function runCommand(command, argumentsList) {
     console.log('');
     for (const task of summary.tasks) {
       const status = task.completed ? '[x]' : '[ ]';
-      const taskText = `${status} ${task.id}. ${task.title}`;
+      const priority = (task.priority || 'medium').toUpperCase();
+      const taskText = `${status} ${task.id}. ${task.title} [${priority}]`;
       console.log(`  ${task.completed ? chalk.dim(taskText) : taskText}`);
     }
 
