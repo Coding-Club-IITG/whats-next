@@ -14,6 +14,8 @@ test('adds a task with the next ID and pending status', () => {
     id: 5,
     title: 'Read about Node.js',
     completed: false,
+    priority: 'medium',
+  
   });
   assert.equal(tasks.length, 2);
 });
@@ -21,6 +23,16 @@ test('adds a task with the next ID and pending status', () => {
 test('rejects an empty task title', () => {
   assert.throws(() => addTask([], '   '), /provide a task title/i);
 });
+test('adds a task with the chosen priority', () => {
+  const task = addTask([], 'Finish DSA', 'high');
+
+  assert.equal(task.priority, 'high');
+});
+
+test('rejects an invalid priority', () => {
+  assert.throws(() => addTask([], 'Task', 'banana'), /priority/i);
+});
+
 
 test('lists tasks and returns correct counts', () => {
   const tasks = [

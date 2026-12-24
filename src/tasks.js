@@ -1,7 +1,16 @@
+
+
+
+const priorities=['low','medium','high'];
+
 /** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+export function addTask(tasks, title,priority='medium') {
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
+  }
+
+  if (!priorities.includes(priority)) {
+    throw new Error('Please provide a valid priority level.');
   }
 
   const highestId = tasks.reduce((highest, task) => Math.max(highest, task.id), 0);
@@ -9,6 +18,7 @@ export function addTask(tasks, title) {
     id: highestId + 1,
     title: title.trim(),
     completed: false,
+    priority:priority
   };
 
   tasks.push(task);
