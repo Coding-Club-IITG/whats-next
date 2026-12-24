@@ -148,6 +148,15 @@ async function runCommand(command, argumentsList) {
     const priorityFilterValue = argumentsList.length ? checkPriorityValueForList(argumentsList) : null;
     
     
+    
+    let maxTaskLength = 0;
+    for (let i = 0; i < tasks.length; i++) {
+      const task = tasks[i];
+      if (task.title.length > maxTaskLength) {
+        maxTaskLength = task.title.length;
+      }
+    }
+    
 
     const maxIdLength = String(summary.tasks[summary.tasks.length - 1]?.id || 0).length;
     for (const task of summary.tasks) {
@@ -159,7 +168,7 @@ async function runCommand(command, argumentsList) {
       }
 
       const paddedId = `${task.id}.`.padEnd(maxIdLength);
-      const paddedTitle = task.title.padEnd(summary.maxTaskLength + 2);
+      const paddedTitle = task.title.padEnd(maxTaskLength + 2);
       
       const priorityText = PRIORITY.getPriorityColorText(taskPriority);
       

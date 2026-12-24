@@ -21,16 +21,12 @@ export function addTask(tasks, title, priority) {
 /** Return the tasks and counts used by the list command. */
 export function listTasks(tasks) {
   let completed = 0;
-  let maxTaskLength = 0;
+  
   for (let i = 0; i < tasks.length; i++) {
     const task = tasks[i];
 
     if (task.completed) {
       completed++;
-    }
-
-    if (task.title.length > maxTaskLength) {
-      maxTaskLength = task.title.length;
     }
   }
   
@@ -40,7 +36,7 @@ export function listTasks(tasks) {
     total: tasks.length,
     completed,
     pending: tasks.length - completed,
-    maxTaskLength
+    
   };
 }
 
