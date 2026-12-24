@@ -43,13 +43,25 @@ async function runCommand(command, argumentsList) {
   const tasks = await loadTasks(tasksFilePath);
 
   if (normalizedCommand === 'add') {
+    let priority;
+const flagPosition = argumentsList.indexOf('--priority');
+
+if (flagPosition !== -1) {
+  priority = argumentsList[flagPosition + 1];
+   if (!priority) {
+        throw new Error('Please provide a priority after --priority (high, medium, or low).');
+      }
+  argumentsList.splice(flagPosition, 2);
+}
     const title = argumentsList.join(' ');
-    const task = addTask(tasks, title);
+    const task = addTask(tasks, title, priority);
     await saveTasks(tasksFilePath, tasks);
+   
 
     console.log(chalk.green('✓ Task added successfully!'));
     console.log(`\n  ID: ${task.id}`);
     console.log(`  Task: ${task.title}`);
+    console.log(`  Priority: ${task.priority}`);
     return;
   }
 
@@ -68,7 +80,8 @@ async function runCommand(command, argumentsList) {
     console.log('');
     for (const task of summary.tasks) {
       const status = task.completed ? '[x]' : '[ ]';
-      const taskText = `${status} ${task.id}. ${task.title}`;
+            const priority = (task.priority || 'medium').toUpperCase();
+      const taskText = `${status} ${task.id}. ${task.title}  [${priority}]`;
       console.log(`  ${task.completed ? chalk.dim(taskText) : taskText}`);
     }
 
