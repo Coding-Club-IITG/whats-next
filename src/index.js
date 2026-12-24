@@ -11,12 +11,15 @@ const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.ur
 function showHelp() {
   console.log(chalk.bold.cyan("WHAT'S NEXT? — A SIMPLE TASK PLANNER"));
   console.log('\nCommands:');
+  console.log('  add <title> --priority <level>  Add a task with priority');
   console.log('  add <title>    Add a new task');
   console.log('  list           Show all tasks and their status');
   console.log('  done <id>      Mark a task as completed');
   console.log('  delete <id>    Delete a task');
   console.log('  help           Show this help message');
   console.log('\nExamples:');
+  console.log('  npm start -- add "DSA assignment" --priority high');
+console.log('  npm start -- add "Read a book" --priority low');
   console.log('  npm start -- add "Complete React resources"');
   console.log('  npm start -- list');
   console.log('  npm start -- done 1');
