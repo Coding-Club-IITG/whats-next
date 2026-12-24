@@ -1,5 +1,7 @@
+import chalk from "chalk";
+
 /** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+export function addTask(tasks, title, priority) {
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
   }
@@ -8,6 +10,7 @@ export function addTask(tasks, title) {
   const task = {
     id: highestId + 1,
     title: title.trim(),
+    ...(priority !== undefined && { priority }),
     completed: false,
   };
 
@@ -17,13 +20,23 @@ export function addTask(tasks, title) {
 
 /** Return the tasks and counts used by the list command. */
 export function listTasks(tasks) {
-  const completed = tasks.filter((task) => task.completed).length;
+  let completed = 0;
+  
+  for (let i = 0; i < tasks.length; i++) {
+    const task = tasks[i];
 
+    if (task.completed) {
+      completed++;
+    }
+  }
+  
+  
   return {
     tasks,
     total: tasks.length,
     completed,
     pending: tasks.length - completed,
+    
   };
 }
 
@@ -52,4 +65,20 @@ export function deleteTask(tasks, id) {
   }
 
   return tasks.splice(taskIndex, 1)[0];
+}
+
+
+export const PRIORITY = {
+  HIGH:"high",
+  MEDIUM:"medium",
+  LOW:"low",
+  getPriorityColorText(priority){
+    if(priority === this.HIGH){
+      return chalk.red("[high]");
+    }else if(priority === this.MEDIUM){
+      return chalk.yellow("[medium]");
+    }else{
+      return chalk.green("[low]");
+    }
+  }
 }
