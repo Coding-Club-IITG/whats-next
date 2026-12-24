@@ -1,5 +1,14 @@
-/** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+const ALLOWED = ['high', 'medium', 'low'];
+
+function checkPriority(priority = 'medium') {
+  const clean = String(priority).trim().toLowerCase();
+  if (!ALLOWED.includes(clean)) {
+    throw new Error('Invalid priority. Use high, medium, or low.');
+  }
+  return clean;
+}
+
+export function addTask(tasks, title, priority = 'medium') {
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
   }
@@ -9,47 +18,41 @@ export function addTask(tasks, title) {
     id: highestId + 1,
     title: title.trim(),
     completed: false,
+    priority: checkPriority(priority),
   };
 
   tasks.push(task);
   return task;
 }
 
-/** Return the tasks and counts used by the list command. */
-export function listTasks(tasks) {
-  const completed = tasks.filter((task) => task.completed).length;
+export function listTasks(tasks, filterPriority = null) {
+  let shownTasks = tasks;
+
+  if (filterPriority) {
+    const cleanFilter = checkPriority(filterPriority);
+    shownTasks = tasks.filter((task) => (task.priority || 'medium') === cleanFilter);
+  }
+
+  const completed = shownTasks.filter((task) => task.completed).length;
 
   return {
-    tasks,
-    total: tasks.length,
+    tasks: shownTasks,
+    total: shownTasks.length,
     completed,
-    pending: tasks.length - completed,
+    pending: shownTasks.length - completed,
   };
 }
 
-/** Mark a task as complete, returning a result the CLI can explain. */
 export function completeTask(tasks, id) {
   const task = tasks.find((item) => item.id === id);
-
-  if (!task) {
-    return 'not-found';
-  }
-
-  if (task.completed) {
-    return 'already-completed';
-  }
-
+  if (!task) return 'not-found';
+  if (task.completed) return 'already-completed';
   task.completed = true;
   return 'completed';
 }
 
-/** Remove a task and return it, or return null when it does not exist. */
 export function deleteTask(tasks, id) {
   const taskIndex = tasks.findIndex((task) => task.id === id);
-
-  if (taskIndex === -1) {
-    return null;
-  }
-
+  if (taskIndex === -1) return null;
   return tasks.splice(taskIndex, 1)[0];
 }
