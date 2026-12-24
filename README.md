@@ -29,9 +29,20 @@ npm start -- help
 
 Add a task by putting its title after `add`. Use quotes when the title has spaces:
 
+
+
 ```bash
 npm start -- add "Complete React resources"
 ```
+
+
+> You can assign priority to the tasks (high|medium|low) using the **'--priority'** flag.
+
+```bash
+npm start -- add "Complete React resources" --priority high
+```
+
+> By default, in the absence of **'--priority'** flag, the task is assigned medium priority
 
 Example output:
 
@@ -53,15 +64,37 @@ Example output:
 ```text
 WHAT'S NEXT? — YOUR TASKS
 
-  [ ] 1. Complete React resources
-  [ ] 2. Finish DSA assignment
-  [x] 3. Read about Git branching
+  [ ] 1. Complete React resources  [medium]
+  [ ] 2. Finish DSA assignment     [low]
+  [x] 3. Read about Git branching  [high]
 
 ────────────────────────────────────
 Total: 3 tasks
 Completed: 1
 Pending: 2
 ```
+
+
+
+List tasks with priority filter :
+
+```bash
+npm start -- list --priority low
+```
+
+Example output:
+
+```text
+WHAT'S NEXT? — YOUR TASKS
+  [ ] 2. Finish DSA assignment     [low]
+────────────────────────────────────
+Total: 3 tasks
+Completed: 1
+Pending: 2
+```
+
+
+
 
 Mark a task complete by using its ID:
 
