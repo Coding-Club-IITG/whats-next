@@ -6,7 +6,8 @@ import test from 'node:test';
 import { loadTasks, saveTasks } from '../src/storage.js';
 import { addTask, completeTask, deleteTask, listTasks } from '../src/tasks.js';
 
-test('adds a task with the next ID and pending status', () => {
+// Add task tests
+test('adds a task with the next ID, pending status, and default medium priority', () => {
   const tasks = [{ id: 4, title: 'Existing task', completed: false }];
   const task = addTask(tasks, '  Read about Node.js  ');
 
@@ -14,14 +15,36 @@ test('adds a task with the next ID and pending status', () => {
     id: 5,
     title: 'Read about Node.js',
     completed: false,
+    priority: 'medium',
   });
+
   assert.equal(tasks.length, 2);
+});
+
+test('adds a task with high priority', () => {
+  const task = addTask([], 'Learn JavaScript', 'high');
+
+  assert.equal(task.priority, 'high');
+});
+
+test('adds a task with low priority', () => {
+  const task = addTask([], 'Read a book', 'low');
+
+  assert.equal(task.priority, 'low');
+});
+
+test('rejects an invalid priority', () => {
+  assert.throws(
+    () => addTask([], 'Learn JavaScript', 'urgent'),
+    /priority must be high, medium, or low/i
+  );
 });
 
 test('rejects an empty task title', () => {
   assert.throws(() => addTask([], '   '), /provide a task title/i);
 });
 
+// List task tests
 test('lists tasks and returns correct counts', () => {
   const tasks = [
     { id: 1, title: 'Pending task', completed: false },
@@ -34,6 +57,7 @@ test('lists tasks and returns correct counts', () => {
     completed: 1,
     pending: 1,
   });
+
   assert.deepEqual(listTasks([]), {
     tasks: [],
     total: 0,
@@ -42,6 +66,7 @@ test('lists tasks and returns correct counts', () => {
   });
 });
 
+// Complete task tests
 test('completes an existing task', () => {
   const tasks = [{ id: 1, title: 'Task', completed: false }];
 
@@ -56,6 +81,7 @@ test('handles missing and already completed tasks', () => {
   assert.equal(completeTask(tasks, 1), 'already-completed');
 });
 
+// Delete task tests
 test('deletes an existing task', () => {
   const task = { id: 1, title: 'Task', completed: false };
   const tasks = [task];
@@ -68,6 +94,7 @@ test('returns null when asked to delete a missing task', () => {
   assert.equal(deleteTask([], 8), null);
 });
 
+// ID generation test
 test('uses the highest remaining ID plus one after a deletion', () => {
   const tasks = [
     { id: 1, title: 'First', completed: false },
@@ -79,15 +106,18 @@ test('uses the highest remaining ID plus one after a deletion', () => {
   assert.equal(task.id, 4);
 });
 
+// Storage tests
 test('creates a missing file and persists tasks using a temporary directory', async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'whats-next-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
 
   const filePath = path.join(directory, 'nested', 'tasks.json');
+
   assert.deepEqual(await loadTasks(filePath), []);
 
   const tasks = [];
   addTask(tasks, 'Persist this task');
+
   await saveTasks(filePath, tasks);
 
   assert.deepEqual(await loadTasks(filePath), tasks);
@@ -100,6 +130,7 @@ test('reports malformed JSON without changing the file', async (t) => {
 
   const filePath = path.join(directory, 'tasks.json');
   const malformedContents = '{ this is not valid JSON';
+
   await writeFile(filePath, malformedContents, 'utf8');
 
   await assert.rejects(loadTasks(filePath), /invalid JSON/i);
