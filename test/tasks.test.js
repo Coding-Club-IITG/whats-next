@@ -10,16 +10,37 @@ test('adds a task with the next ID and pending status', () => {
   const tasks = [{ id: 4, title: 'Existing task', completed: false }];
   const task = addTask(tasks, '  Read about Node.js  ');
 
-  assert.deepEqual(task, {
-    id: 5,
-    title: 'Read about Node.js',
-    completed: false,
-  });
+ assert.deepEqual(task, {
+  id: 5,
+  title: 'Read about Node.js',
+  completed: false,
+  priority: 'medium',
+});
   assert.equal(tasks.length, 2);
 });
 
 test('rejects an empty task title', () => {
   assert.throws(() => addTask([], '   '), /provide a task title/i);
+});
+test('adds a task with high priority', () => {
+  const tasks = [];
+  const task = addTask(tasks, 'Finish DSA', 'high');
+
+  assert.equal(task.priority, 'high');
+});
+
+test('adds a task with low priority', () => {
+  const tasks = [];
+  const task = addTask(tasks, 'Read a book', 'low');
+
+  assert.equal(task.priority, 'low');
+});
+
+test('rejects an invalid priority', () => {
+  assert.throws(
+    () => addTask([], 'Test task', 'urgent'),
+    /Invalid priority/i
+  );
 });
 
 test('lists tasks and returns correct counts', () => {
