@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { loadTasks, saveTasks } from '../src/storage.js';
-import { addTask, completeTask, deleteTask, listTasks } from '../src/tasks.js';
+import { addTask, completeTask, deleteTask, listTasks, getTaskPriority } from '../src/tasks.js';
 
-test('adds a task with the next ID and pending status', () => {
+test('adds a task with the next ID, pending status, and default medium priority', () => {
   const tasks = [{ id: 4, title: 'Existing task', completed: false }];
   const task = addTask(tasks, '  Read about Node.js  ');
 
@@ -14,6 +14,7 @@ test('adds a task with the next ID and pending status', () => {
     id: 5,
     title: 'Read about Node.js',
     completed: false,
+    priority: 'medium',
   });
   assert.equal(tasks.length, 2);
 });
@@ -104,4 +105,47 @@ test('reports malformed JSON without changing the file', async (t) => {
 
   await assert.rejects(loadTasks(filePath), /invalid JSON/i);
   assert.equal(await readFile(filePath, 'utf8'), malformedContents);
+});
+
+test('adds tasks with explicit priorities and normalizes casing', () => {
+  const tasks = [];
+  const highTask = addTask(tasks, 'Finish DSA assignment', 'HIGH');
+  const lowTask = addTask(tasks, 'Read a book', ' low ');
+  const mediumTask = addTask(tasks, 'Complete React resources', 'medium');
+
+  assert.equal(highTask.priority, 'high');
+  assert.equal(lowTask.priority, 'low');
+  assert.equal(mediumTask.priority, 'medium');
+});
+
+test('rejects invalid priorities when adding or filtering tasks', () => {
+  assert.throws(() => addTask([], 'Task', 'urgent'), /invalid priority/i);
+  assert.throws(() => listTasks([], 'critical'), /invalid priority/i);
+});
+
+test('treats legacy tasks without a priority field as medium', () => {
+  const legacyTask = { id: 1, title: 'Old task', completed: false };
+  assert.equal(getTaskPriority(legacyTask), 'medium');
+
+  const summary = listTasks([legacyTask], 'medium');
+  assert.equal(summary.total, 1);
+  assert.deepEqual(summary.tasks, [legacyTask]);
+});
+
+test('filters tasks by priority and updates counts', () => {
+  const tasks = [
+    { id: 1, title: 'DSA', completed: false, priority: 'high' },
+    { id: 2, title: 'React', completed: true },
+    { id: 3, title: 'Book', completed: false, priority: 'low' },
+    { id: 4, title: 'Lab', completed: true, priority: 'high' },
+  ];
+
+  const highSummary = listTasks(tasks, 'high');
+  assert.equal(highSummary.total, 2);
+  assert.equal(highSummary.completed, 1);
+  assert.equal(highSummary.pending, 1);
+  assert.deepEqual(
+    highSummary.tasks.map((t) => t.id),
+    [1, 4],
+  );
 });

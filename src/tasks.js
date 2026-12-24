@@ -1,5 +1,8 @@
 /** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+export function addTask(tasks, title, priority = 'medium') {
+
+  const valid_priority = normalizePriority(priority);
+
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
   }
@@ -9,6 +12,7 @@ export function addTask(tasks, title) {
     id: highestId + 1,
     title: title.trim(),
     completed: false,
+    priority: valid_priority,
   };
 
   tasks.push(task);
@@ -16,14 +20,21 @@ export function addTask(tasks, title) {
 }
 
 /** Return the tasks and counts used by the list command. */
-export function listTasks(tasks) {
-  const completed = tasks.filter((task) => task.completed).length;
+export function listTasks(tasks, priorityFilter) {
+  let filtered_tasks = tasks;
+
+  if (priorityFilter !== undefined) {
+    const normalized_filter = normalizePriority(priorityFilter);
+    filtered_tasks = tasks.filter((task) => getTaskPriority(task) === normalized_filter);
+  }
+
+  const completed = filtered_tasks.filter((task) => task.completed).length;
 
   return {
-    tasks,
-    total: tasks.length,
+    tasks: filtered_tasks,
+    total: filtered_tasks.length,
     completed,
-    pending: tasks.length - completed,
+    pending: filtered_tasks.length - completed,
   };
 }
 
@@ -53,3 +64,25 @@ export function deleteTask(tasks, id) {
 
   return tasks.splice(taskIndex, 1)[0];
 }
+
+const valid_properties = ['high','medium','low'];
+
+export const normalizePriority = (value='medium') => {
+      if(typeof value!=='string') {
+        throw new Error('Invalid priority. Please use high,medium or low.');
+      }
+
+      const normalized= value.trim().toLowerCase();
+
+      if(!valid_properties.includes(normalized)) {
+        throw new Error(`Invalid priority "${value}". Please use high, medium, or low.`);
+      }
+
+      return normalized;
+}
+
+export const getTaskPriority = (task) => {
+  return task.priority ? task.priority.toLowerCase() : 'medium';
+}
+
+
