@@ -2,7 +2,14 @@ import chalk from 'chalk';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadTasks, saveTasks } from './storage.js';
-import { addTask, completeTask, deleteTask, listTasks } from './tasks.js';
+import {
+  addTask,
+  completeTask,
+  deleteTask,
+  getTaskPriority,
+  listTasks,
+  VALID_PRIORITIES,
+} from './tasks.js';
 
 // This json file contains all the tasks.
 const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.url));
@@ -11,15 +18,74 @@ const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.ur
 function showHelp() {
   console.log(chalk.bold.cyan("WHAT'S NEXT? — A SIMPLE TASK PLANNER"));
   console.log('\nCommands:');
-  console.log('  add <title>    Add a new task');
-  console.log('  list           Show all tasks and their status');
-  console.log('  done <id>      Mark a task as completed');
-  console.log('  delete <id>    Delete a task');
-  console.log('  help           Show this help message');
+  console.log('  add <title> [--priority <level>]   Add a new task (high, medium, low)');
+  console.log('  list [--priority <level>]          Show all tasks or filter by priority');
+  console.log('  done <id>                          Mark a task as completed');
+  console.log('  delete <id>                        Delete a task');
+  console.log('  help                               Show this help message');
   console.log('\nExamples:');
   console.log('  npm start -- add "Complete React resources"');
+  console.log('  npm start -- add "Finish DSA assignment" --priority high');
   console.log('  npm start -- list');
+  console.log('  npm start -- list --priority high');
   console.log('  npm start -- done 1');
+}
+
+/** Extract an optional --priority flag from CLI arguments. */
+function parsePriorityOption(args) {
+  let priority;
+  const remainingArgs = [];
+
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+
+    if (arg === '--priority') {
+      const value = args[i + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new Error(
+          `Missing value for --priority. Supported priorities are: ${VALID_PRIORITIES.join(', ')}.`,
+        );
+      }
+      priority = value;
+      i += 1;
+      continue;
+    }
+
+    if (arg.startsWith('--priority=')) {
+      const value = arg.slice('--priority='.length);
+      if (value === '') {
+        throw new Error(
+          `Missing value for --priority. Supported priorities are: ${VALID_PRIORITIES.join(', ')}.`,
+        );
+      }
+      priority = value;
+      continue;
+    }
+
+    if (arg.startsWith('--')) {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+
+    remainingArgs.push(arg);
+  }
+
+  return { priority, remainingArgs };
+}
+
+/** Format a priority label with color for terminal output. */
+function formatPriorityBadge(priority, completed) {
+  const label = `[${priority.toUpperCase()}]`;
+  if (completed) {
+    return label;
+  }
+
+  if (priority === 'high') {
+    return chalk.red(label);
+  }
+  if (priority === 'medium') {
+    return chalk.yellow(label);
+  }
+  return chalk.blue(label);
 }
 
 // This function takes a string (which should be a task id) and parses it.
@@ -43,33 +109,49 @@ async function runCommand(command, argumentsList) {
   const tasks = await loadTasks(tasksFilePath);
 
   if (normalizedCommand === 'add') {
-    const title = argumentsList.join(' ');
-    const task = addTask(tasks, title);
+    const { priority, remainingArgs } = parsePriorityOption(argumentsList);
+    const title = remainingArgs.join(' ');
+    const task = addTask(tasks, title, priority);
     await saveTasks(tasksFilePath, tasks);
 
     console.log(chalk.green('✓ Task added successfully!'));
     console.log(`\n  ID: ${task.id}`);
     console.log(`  Task: ${task.title}`);
+    console.log(`  Priority: ${task.priority}`);
     return;
   }
 
   if (normalizedCommand === 'list') {
-    const summary = listTasks(tasks);
+    const { priority } = parsePriorityOption(argumentsList);
+    const summary = listTasks(tasks, priority);
 
     console.log(chalk.bold.cyan("WHAT'S NEXT? — YOUR TASKS"));
 
     if (summary.total === 0) {
+      if (priority !== undefined && tasks.length > 0) {
+        console.log(`\nNo ${priority.trim().toLowerCase()} priority tasks found.`);
+        return;
+      }
+
       console.log("\nYou don't have any tasks yet!");
       console.log('\nGet started by adding your first task:\n');
       console.log('npm start -- add "My first task"');
       return;
     }
 
+    const maxLabelLength = summary.tasks.reduce((max, task) => {
+      const status = task.completed ? '[x]' : '[ ]';
+      return Math.max(max, `${status} ${task.id}. ${task.title}`.length);
+    }, 0);
+
     console.log('');
     for (const task of summary.tasks) {
       const status = task.completed ? '[x]' : '[ ]';
-      const taskText = `${status} ${task.id}. ${task.title}`;
-      console.log(`  ${task.completed ? chalk.dim(taskText) : taskText}`);
+      const taskLabel = `${status} ${task.id}. ${task.title}`;
+      const paddedLabel = taskLabel.padEnd(maxLabelLength + 2);
+      const priorityBadge = formatPriorityBadge(getTaskPriority(task), task.completed);
+      const line = `${paddedLabel}${priorityBadge}`;
+      console.log(`  ${task.completed ? chalk.dim(line) : line}`);
     }
 
     console.log(chalk.gray('\n────────────────────────────────────'));

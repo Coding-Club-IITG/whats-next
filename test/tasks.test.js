@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { loadTasks, saveTasks } from '../src/storage.js';
-import { addTask, completeTask, deleteTask, listTasks } from '../src/tasks.js';
+import { addTask, completeTask, deleteTask, getTaskPriority, listTasks } from '../src/tasks.js';
 
-test('adds a task with the next ID and pending status', () => {
+test('adds a task with the next ID, pending status, and default medium priority', () => {
   const tasks = [{ id: 4, title: 'Existing task', completed: false }];
   const task = addTask(tasks, '  Read about Node.js  ');
 
@@ -14,8 +14,30 @@ test('adds a task with the next ID and pending status', () => {
     id: 5,
     title: 'Read about Node.js',
     completed: false,
+    priority: 'medium',
   });
   assert.equal(tasks.length, 2);
+});
+
+test('adds tasks with explicit supported priorities', () => {
+  const tasks = [];
+
+  const highTask = addTask(tasks, 'Finish DSA assignment', 'high');
+  const lowTask = addTask(tasks, 'Read a book', 'LOW');
+
+  assert.equal(highTask.priority, 'high');
+  assert.equal(lowTask.priority, 'low');
+});
+
+test('rejects invalid task priorities', () => {
+  assert.throws(
+    () => addTask([], 'Test task', 'urgent'),
+    /invalid priority.*high, medium, low/i,
+  );
+  assert.throws(
+    () => addTask([], 'Test task', '   '),
+    /provide a priority.*high, medium, low/i,
+  );
 });
 
 test('rejects an empty task title', () => {
@@ -40,6 +62,38 @@ test('lists tasks and returns correct counts', () => {
     completed: 0,
     pending: 0,
   });
+});
+
+test('treats existing tasks without a priority as medium', () => {
+  assert.equal(getTaskPriority({ id: 1, title: 'Legacy task', completed: false }), 'medium');
+  assert.equal(getTaskPriority({ id: 2, title: 'High task', completed: false, priority: 'high' }), 'high');
+});
+
+test('filters tasks by priority and updates counts', () => {
+  const tasks = [
+    { id: 1, title: 'Legacy task', completed: false },
+    { id: 2, title: 'Urgent task', completed: false, priority: 'high' },
+    { id: 3, title: 'Completed high task', completed: true, priority: 'high' },
+    { id: 4, title: 'Low task', completed: false, priority: 'low' },
+  ];
+
+  const highSummary = listTasks(tasks, 'high');
+  assert.equal(highSummary.total, 2);
+  assert.equal(highSummary.completed, 1);
+  assert.equal(highSummary.pending, 1);
+  assert.deepEqual(
+    highSummary.tasks.map((task) => task.id),
+    [2, 3],
+  );
+
+  const mediumSummary = listTasks(tasks, 'medium');
+  assert.equal(mediumSummary.total, 1);
+  assert.equal(mediumSummary.tasks[0].id, 1);
+
+  assert.throws(
+    () => listTasks(tasks, 'critical'),
+    /invalid priority.*high, medium, low/i,
+  );
 });
 
 test('completes an existing task', () => {
