@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { loadTasks, saveTasks } from '../src/storage.js';
-import { addTask, completeTask, deleteTask, listTasks } from '../src/tasks.js';
+import { addTask, completeTask, deleteTask, listTasks, getPriority } from '../src/tasks.js';
 
 test('adds a task with the next ID and pending status', () => {
   const tasks = [{ id: 4, title: 'Existing task', completed: false }];
@@ -14,6 +14,7 @@ test('adds a task with the next ID and pending status', () => {
     id: 5,
     title: 'Read about Node.js',
     completed: false,
+    priority: 'medium',
   });
   assert.equal(tasks.length, 2);
 });
@@ -104,4 +105,35 @@ test('reports malformed JSON without changing the file', async (t) => {
 
   await assert.rejects(loadTasks(filePath), /invalid JSON/i);
   assert.equal(await readFile(filePath, 'utf8'), malformedContents);
+});
+
+test('adds a task with the chosen priority', () => {
+  assert.equal(addTask([], 'Urgent', 'high').priority, 'high');
+  assert.equal(addTask([], 'Later', 'low').priority, 'low');
+});
+
+test('rejects an invalid priority', () => {
+  const tasks = [];
+
+  assert.throws(() => addTask(tasks, 'Task', 'urgent'), /invalid priority/i);
+  assert.throws(() => listTasks(tasks, 'urgent'), /invalid priority/i);
+  assert.equal(tasks.length, 0);
+});
+
+test('treats a task without a priority as medium', () => {
+  const tasks = [{ id: 1, title: 'Old task', completed: false }];
+
+  assert.equal(getPriority(tasks[0]), 'medium');
+  assert.equal(listTasks(tasks, 'medium').total, 1);
+});
+
+test('filters tasks by priority', () => {
+  const tasks = [];
+  addTask(tasks, 'First', 'high');
+  addTask(tasks, 'Second', 'low');
+
+  const summary = listTasks(tasks, 'high');
+
+  assert.equal(summary.total, 1);
+  assert.equal(summary.tasks[0].title, 'First');
 });
