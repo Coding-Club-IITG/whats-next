@@ -1,14 +1,31 @@
+export const PRIORITIES = ['high', 'medium', 'low'];
+
+/** Older tasks have no priority, so treat them as medium. */
+export function getPriority(task) {
+  return task.priority || 'medium';
+}
+
+/** Throw a helpful error if the priority is not supported. */
+function checkPriority(priority) {
+  if (!PRIORITIES.includes(priority)) {
+    throw new Error(`Invalid priority "${priority}". Use one of: ${PRIORITIES.join(', ')}.`);
+  }
+}
+
 /** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+export function addTask(tasks, title, priority = 'medium') {
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
   }
+
+  checkPriority(priority);
 
   const highestId = tasks.reduce((highest, task) => Math.max(highest, task.id), 0);
   const task = {
     id: highestId + 1,
     title: title.trim(),
     completed: false,
+    priority,
   };
 
   tasks.push(task);
@@ -16,14 +33,21 @@ export function addTask(tasks, title) {
 }
 
 /** Return the tasks and counts used by the list command. */
-export function listTasks(tasks) {
-  const completed = tasks.filter((task) => task.completed).length;
+export function listTasks(tasks, priority) {
+  let selected = tasks;
+
+  if (priority !== undefined) {
+    checkPriority(priority);
+    selected = tasks.filter((task) => getPriority(task) === priority);
+  }
+
+  const completed = selected.filter((task) => task.completed).length;
 
   return {
-    tasks,
-    total: tasks.length,
+    tasks: selected,
+    total: selected.length,
     completed,
-    pending: tasks.length - completed,
+    pending: selected.length - completed,
   };
 }
 
