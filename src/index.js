@@ -2,10 +2,31 @@ import chalk from 'chalk';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadTasks, saveTasks } from './storage.js';
-import { addTask, completeTask, deleteTask, listTasks } from './tasks.js';
+import { getTaskPriority, addTask, completeTask, deleteTask, listTasks, normalizePriority } from './tasks.js';
 
 // This json file contains all the tasks.
 const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.url));
+
+// This helper functions parses the priority commands
+function parsePriorityOption(argsList) {
+  let priority = undefined;
+  const remainingArgs = [];
+
+  for(let i = 0; i < argsList.length; i++) {
+    if(argsList[i] === '--priority') {
+      if(i === (argsList.length - 1))
+        throw new Error('Please specify the priority. (Valid priorities : high, medium, and low)');
+      else if(priority !== undefined)
+        throw new Error('Please specify the priority only once.');
+      else 
+        priority = argsList[++i];
+    }
+    else
+      remainingArgs.push(argsList[i]);
+  }
+
+  return {priority, remainingArgs};
+}
 
 // Help command
 function showHelp() {
@@ -16,9 +37,14 @@ function showHelp() {
   console.log('  done <id>      Mark a task as completed');
   console.log('  delete <id>    Delete a task');
   console.log('  help           Show this help message');
+  console.log('\nOptions:');
+  console.log('  add <title> --priority <level>    Specifies task priority during "add"');
+  console.log('  list --priority <level>    Filters by priority during "list"');
   console.log('\nExamples:');
   console.log('  npm start -- add "Complete React resources"');
+  console.log('  npm start -- add "Finish DSA assignment" --priority high');
   console.log('  npm start -- list');
+  console.log('  npm start -- list --priority low');
   console.log('  npm start -- done 1');
 }
 
@@ -43,32 +69,49 @@ async function runCommand(command, argumentsList) {
   const tasks = await loadTasks(tasksFilePath);
 
   if (normalizedCommand === 'add') {
-    const title = argumentsList.join(' ');
-    const task = addTask(tasks, title);
+    const {priority, remainingArgs} = parsePriorityOption(argumentsList);
+    const title = remainingArgs.join(' ');
+    const task = addTask(tasks, title, priority);
     await saveTasks(tasksFilePath, tasks);
 
     console.log(chalk.green('✓ Task added successfully!'));
     console.log(`\n  ID: ${task.id}`);
     console.log(`  Task: ${task.title}`);
+    console.log(`  Priority: ${task.priority}`);
     return;
   }
 
   if (normalizedCommand === 'list') {
-    const summary = listTasks(tasks);
+    const {priority, remainingArgs} = parsePriorityOption(argumentsList);
+    if(remainingArgs.length > 0) {
+      throw new Error(`Please enter a valid command.`);
+    }
+    const summary = listTasks(tasks, priority);
 
     console.log(chalk.bold.cyan("WHAT'S NEXT? — YOUR TASKS"));
 
-    if (summary.total === 0) {
+    if (summary.total === 0 && priority === undefined) {
       console.log("\nYou don't have any tasks yet!");
       console.log('\nGet started by adding your first task:\n');
       console.log('npm start -- add "My first task"');
       return;
     }
 
+    if (summary.total === 0) {
+      console.log(`\nNo tasks found with ${normalizePriority(priority)} priority!`);
+      return;
+    }
+
     console.log('');
+    let maxLength = 0;
+    for (const task of summary.tasks) {
+      if(maxLength < (String(task.id)).length + (task.title).length)
+        maxLength = (String(task.id)).length + (task.title).length;
+    }
     for (const task of summary.tasks) {
       const status = task.completed ? '[x]' : '[ ]';
-      const taskText = `${status} ${task.id}. ${task.title}`;
+      const taskHead = `${status} ${task.id}. ${task.title}`;
+      const taskText = `${taskHead.padEnd(maxLength+8)} [${getTaskPriority(task).toUpperCase()}]`;
       console.log(`  ${task.completed ? chalk.dim(taskText) : taskText}`);
     }
 

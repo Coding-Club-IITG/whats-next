@@ -1,13 +1,40 @@
+/** Defining allowed priorities */
+const validPriorities = ["high", "medium", "low"];
+const defaultPriority = "medium";
+
+/** Validating the input priority */
+export function normalizePriority(priority) {
+  if (priority === undefined)
+    return defaultPriority;
+
+  if(typeof priority !== 'string' || !validPriorities.includes(priority.trim().toLowerCase()))
+    throw new Error('Please provide a valid priority. (Valid Priorities: high, medium, and low.)');
+
+  return priority.trim().toLowerCase();
+}
+
+/** Extracting task priority */
+export function getTaskPriority(task) {
+  if(!task)
+    throw new Error('Task not found!');
+  
+  const realPriority = normalizePriority(task.priority ?? undefined);
+  return realPriority;
+}
+
 /** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+export function addTask(tasks, title, priority) {
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
   }
+
+  const realPriority = normalizePriority(priority);
 
   const highestId = tasks.reduce((highest, task) => Math.max(highest, task.id), 0);
   const task = {
     id: highestId + 1,
     title: title.trim(),
+    priority: realPriority,
     completed: false,
   };
 
@@ -16,14 +43,21 @@ export function addTask(tasks, title) {
 }
 
 /** Return the tasks and counts used by the list command. */
-export function listTasks(tasks) {
-  const completed = tasks.filter((task) => task.completed).length;
+export function listTasks(tasks, priorityFilter) {
+  let filteredTasks = tasks;
+
+  if(priorityFilter !== undefined) {
+    const filter = normalizePriority(priorityFilter);
+    filteredTasks = tasks.filter((task) => (getTaskPriority(task) === filter));
+  }
+
+  const completed = filteredTasks.filter((task) => task.completed).length;
 
   return {
-    tasks,
-    total: tasks.length,
+    tasks: filteredTasks,
+    total: filteredTasks.length,
     completed,
-    pending: tasks.length - completed,
+    pending: filteredTasks.length - completed,
   };
 }
 
