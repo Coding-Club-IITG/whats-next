@@ -1,14 +1,35 @@
+const VALID_PRIORITIES = ['low', 'medium', 'high'];
+
+function normalizePriority(priority) {
+  if (priority === undefined) {
+    return 'medium';
+  }
+
+  if (typeof priority !== 'string') {
+    throw new Error('Priority must be low, medium, or high.');
+  }
+
+  const normalized = priority.trim().toLowerCase();
+  if (!VALID_PRIORITIES.includes(normalized)) {
+    throw new Error(`Invalid priority "${priority}". Use low, medium, or high.`);
+  }
+
+  return normalized;
+}
+
 /** Add a task to the array and return the new task. */
-export function addTask(tasks, title) {
+export function addTask(tasks, title, options = {}) {
   if (typeof title !== 'string' || title.trim() === '') {
     throw new Error('Please provide a task title.');
   }
 
+  const priority = normalizePriority(options.priority);
   const highestId = tasks.reduce((highest, task) => Math.max(highest, task.id), 0);
   const task = {
     id: highestId + 1,
     title: title.trim(),
     completed: false,
+    priority,
   };
 
   tasks.push(task);

@@ -7,11 +7,34 @@ import { addTask, completeTask, deleteTask, listTasks } from './tasks.js';
 // This json file contains all the tasks.
 const tasksFilePath = fileURLToPath(new URL('../data/tasks.json', import.meta.url));
 
+function parseArgs(argumentsList) {
+  const titleParts = [];
+  let priority;
+
+  for (let i = 0; i < argumentsList.length; i++) {
+    const arg = argumentsList[i];
+    if (arg === '--priority') {
+      const value = argumentsList[i + 1];
+      if (!value || !['low', 'medium', 'high'].includes(value.toLowerCase())) {
+      throw new Error('Please provide a valid priority value: low, medium, or high.');
+      }
+      priority = value.trim().toLowerCase();
+      i++;
+      continue;
+    }
+    titleParts.push(arg);
+  }
+  return {
+    title: titleParts.join(' '),
+    priority
+  };
+}
+
 // Help command
 function showHelp() {
   console.log(chalk.bold.cyan("WHAT'S NEXT? — A SIMPLE TASK PLANNER"));
   console.log('\nCommands:');
-  console.log('  add <title>    Add a new task');
+  console.log('  add <title> [--priority low|medium|high]    Add a new task');
   console.log('  list           Show all tasks and their status');
   console.log('  done <id>      Mark a task as completed');
   console.log('  delete <id>    Delete a task');
@@ -43,13 +66,14 @@ async function runCommand(command, argumentsList) {
   const tasks = await loadTasks(tasksFilePath);
 
   if (normalizedCommand === 'add') {
-    const title = argumentsList.join(' ');
-    const task = addTask(tasks, title);
+    const { title, priority } = parseArgs(argumentsList);
+    const task = addTask(tasks, title, {priority});
     await saveTasks(tasksFilePath, tasks);
 
     console.log(chalk.green('✓ Task added successfully!'));
     console.log(`\n  ID: ${task.id}`);
     console.log(`  Task: ${task.title}`);
+    console.log(`  Priority: ${task.priority}`);
     return;
   }
 
@@ -68,7 +92,8 @@ async function runCommand(command, argumentsList) {
     console.log('');
     for (const task of summary.tasks) {
       const status = task.completed ? '[x]' : '[ ]';
-      const taskText = `${status} ${task.id}. ${task.title}`;
+      const priority = task.priority ?? 'medium';
+      const taskText = `${status} ${task.id}. [${priority}] ${task.title}`;
       console.log(`  ${task.completed ? chalk.dim(taskText) : taskText}`);
     }
 
